@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>Test Screener</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 20px; background: #1a1a2e; color: #e0e0e0; font-size: 13px; }
+    h1 { font-size: 18px; margin-bottom: 16px; color: #fff; }
+
+    .section { background: #16213e; border-radius: 8px; padding: 14px; margin-bottom: 10px; }
+    .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 8px; }
+
+    .row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+    input[type="text"] { flex: 1; padding: 6px 8px; border-radius: 4px; border: 1px solid #333; background: #0f3460; color: #e0e0e0; font-size: 13px; }
+    select { width: 100%; padding: 6px 8px; border-radius: 4px; border: 1px solid #333; background: #0f3460; color: #e0e0e0; font-size: 13px; }
+
+    button { padding: 6px 14px; border: none; border-radius: 4px; font-size: 13px; cursor: pointer; font-weight: 500; }
+    button:disabled { opacity: 0.4; cursor: default; }
+
+    .btn-primary { background: #0f3460; color: #e0e0e0; border: 1px solid #333; }
+    .btn-launch { background: #1b4332; color: #52b788; }
+    .btn-kill { background: #4a1526; color: #e94560; }
+    .btn-record { background: #e94560; color: #fff; }
+    .btn-stop { background: #533483; color: #fff; }
+
+    .info-row { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; }
+    .info-label { color: #888; }
+    .info-value { color: #52b788; }
+
+    #output-path { font-size: 11px; color: #52b788; word-break: break-all; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Test Screener</h1>
+
+  <div class="section">
+    <div class="section-title">Target App</div>
+    <div class="row">
+      <input type="text" id="app-path" placeholder="/path/to/electron-app">
+      <button id="btn-browse" class="btn-primary">Browse</button>
+    </div>
+    <div class="row">
+      <button id="btn-launch" class="btn-launch">Launch</button>
+      <button id="btn-kill" class="btn-kill" disabled>Kill</button>
+      <span id="launch-status" style="margin-left: 8px; color: #888;">Not running</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Window</div>
+    <div class="row">
+      <select id="window-select">
+        <option value="">Launch an app first</option>
+      </select>
+      <button id="btn-refresh-windows" class="btn-primary">Refresh</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Record</div>
+    <div class="row">
+      <button id="btn-record" class="btn-record">Record</button>
+      <button id="btn-stop" class="btn-stop" disabled>Stop</button>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Status</span>
+      <span id="record-status">Idle</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Duration</span>
+      <span id="duration-text">0.0s</span>
+    </div>
+    <div id="output-path"></div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
