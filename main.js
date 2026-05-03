@@ -57,6 +57,10 @@ app.whenReady().then(() => {
     return launcher.listWindows();
   });
 
+  ipcMain.handle('launcher:logs', (_e, since) => {
+    return launcher.getLogs(since);
+  });
+
   // ── Recorder IPC ──
 
   ipcMain.handle('recorder:start', (_e, opts) => {
@@ -99,11 +103,14 @@ app.whenReady().then(() => {
       }
     };
 
+    const logs = launcher.getLogs();
+
     const result = await analyzer.analyze({
       description: report.description,
       framePaths: frames,
       appName: report.appName,
       appPath: report.appPath,
+      logs,
       onProgress: sendProgress,
     });
 

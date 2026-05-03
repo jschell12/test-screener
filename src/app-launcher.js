@@ -7,6 +7,8 @@ class AppLauncher {
   constructor() {
     this.childProcess = null;
     this.targetDir = null;
+    this.logs = [];
+    this.maxLogs = 5000;
   }
 
   /**
@@ -47,21 +49,46 @@ class AppLauncher {
       throw new Error('Cannot determine how to launch this app (no electron dep or start script)');
     }
 
+    this.logs = [];
+
     this.childProcess = spawn(cmd, args, {
       cwd: abs,
-      stdio: 'ignore',
+      stdio: ['ignore', 'pipe', 'pipe'],
       detached: false,
       env: { ...process.env },
     });
 
     this.targetDir = abs;
 
+    const addLog = (stream, line) => {
+      if (this.logs.length >= this.maxLogs) this.logs.shift();
+      this.logs.push({ timestamp: Date.now(), stream, line });
+    };
+
+    let stdoutBuf = '';
+    this.childProcess.stdout.on('data', (chunk) => {
+      stdoutBuf += chunk.toString();
+      const lines = stdoutBuf.split('\n');
+      stdoutBuf = lines.pop();
+      for (const l of lines) if (l) addLog('stdout', l);
+    });
+
+    let stderrBuf = '';
+    this.childProcess.stderr.on('data', (chunk) => {
+      stderrBuf += chunk.toString();
+      const lines = stderrBuf.split('\n');
+      stderrBuf = lines.pop();
+      for (const l of lines) if (l) addLog('stderr', l);
+    });
+
     this.childProcess.on('error', (err) => {
       console.error('[app-launcher] spawn error:', err.message);
+      addLog('stderr', `[spawn error] ${err.message}`);
       this.childProcess = null;
     });
 
-    this.childProcess.on('exit', () => {
+    this.childProcess.on('exit', (code) => {
+      addLog('stderr', `[process exited with code ${code}]`);
       this.childProcess = null;
     });
 
@@ -119,6 +146,11 @@ class AppLauncher {
       pid: this.childProcess?.pid || null,
       targetDir: this.targetDir,
     };
+  }
+
+  getLogs(since) {
+    if (since) return this.logs.filter(l => l.timestamp >= since);
+    return [...this.logs];
   }
 }
 

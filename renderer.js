@@ -81,9 +81,9 @@ document.addEventListener('mouseup', () => {
 // ── Analysis Progress ──
 window.testScreener.onAnalysisProgress((data) => {
   if (data.type === 'text') {
-    analysisResult.textContent += data.message;
+    analysisResult.textContent += '\n' + data.message;
   } else if (data.type === 'tool') {
-    analysisResult.textContent += '\n> ' + data.message + '\n';
+    analysisResult.textContent += '\n> ' + data.message;
   }
   analysisResult.scrollTop = analysisResult.scrollHeight;
 });
@@ -358,6 +358,18 @@ btnFollowUp.addEventListener('click', async () => {
     analysisResult.scrollTop = analysisResult.scrollHeight;
     analysisStatus.textContent = 'Follow-up complete';
     showTokens(result.tokens);
+
+    // Mark attached recording as analyzed
+    const attachedPath = attachSegment.value;
+    if (attachedPath) {
+      const attachedSeg = segments.find(s => s.path === attachedPath);
+      if (attachedSeg) {
+        attachedSeg.analyzed = true;
+        renderSegments();
+        updateAttachDropdown();
+      }
+    }
+
     followUpMessage.value = '';
     attachSegment.value = '';
   } catch (err) {

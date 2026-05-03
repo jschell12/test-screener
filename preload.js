@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('testScreener', {
   kill: () => ipcRenderer.invoke('launcher:kill'),
   getInfo: () => ipcRenderer.invoke('launcher:info'),
   listWindows: () => ipcRenderer.invoke('launcher:list-windows'),
+  getLogs: (since) => ipcRenderer.invoke('launcher:logs', since),
 
   // Recorder
   startRecording: (opts) => ipcRenderer.invoke('recorder:start', opts),

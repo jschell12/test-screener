@@ -101,12 +101,12 @@ class Analyzer {
     });
   }
 
-  async analyze({ description, framePaths, appName, appPath, onProgress }) {
+  async analyze({ description, framePaths, appName, appPath, logs, onProgress }) {
     const frameList = framePaths
       .map((fp, i) => `Frame ${i + 1}: ${fp}`)
       .join('\n');
 
-    const prompt = [
+    const promptParts = [
       `You are a QA engineer examining sequential frames extracted from a screen recording of an Electron application called "${appName}".`,
       `The frames are in chronological order. Read each image file listed below using the Read tool.`,
       ``,
@@ -114,13 +114,33 @@ class Analyzer {
       ``,
       `Frame files to read and analyze:`,
       frameList,
+    ];
+
+    if (logs && logs.length) {
+      const logLines = logs.slice(-200).map(l => {
+        const ts = new Date(l.timestamp).toISOString().slice(11, 23);
+        return `[${ts}] [${l.stream}] ${l.line}`;
+      }).join('\n');
+      promptParts.push(
+        ``,
+        `Application console logs (most recent ${Math.min(logs.length, 200)} lines):`,
+        '```',
+        logLines,
+        '```',
+      );
+    }
+
+    promptParts.push(
       ``,
       `The application source code is located at: ${appPath}`,
       ``,
       `1. Read each frame image file and analyze the visual evidence.`,
-      `2. Search the codebase to find the relevant source code causing the issue.`,
-      `3. Fix the issues you find. Explain what you changed and why.`,
-    ].join('\n');
+      `2. Review the application logs for errors, warnings, or stack traces.`,
+      `3. Search the codebase to find the relevant source code causing the issue.`,
+      `4. Fix the issues you find. Explain what you changed and why.`,
+    );
+
+    const prompt = promptParts.join('\n');
 
     const args = [
       '-p', prompt,
