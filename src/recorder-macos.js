@@ -1,4 +1,5 @@
 const { spawn, execSync } = require('child_process');
+const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
@@ -7,7 +8,6 @@ class MacOSRecorder {
     this.process = null;
     this.outputPath = null;
     this.startTime = null;
-    this.paused = false;
   }
 
   static isAvailable() {
@@ -47,22 +47,15 @@ for w in windows {
 
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     const outputDir = options.outputDir || path.join(os.homedir(), 'Desktop');
-    const ext = 'mov';
-    this.outputPath = path.join(outputDir, `recording-${timestamp}.${ext}`);
+    this.outputPath = path.join(outputDir, `recording-${timestamp}.mov`);
 
-    const args = ['-v'];
-    if (options.audio) args.push('-g');
-    if (options.showClicks) args.push('-k');
-    if (options.maxDuration) args.push('-V', String(options.maxDuration));
-    if (options.windowId) args.push('-l', String(options.windowId));
-    args.push(this.outputPath);
+    const args = ['-v', '-l', String(options.windowId), this.outputPath];
 
     this.process = spawn('screencapture', args);
     this.startTime = Date.now();
-    this.paused = false;
 
     this.process.on('error', (err) => {
-      console.error('[screen-recorder:macos] error:', err.message);
+      console.error('[recorder] error:', err.message);
       this.process = null;
     });
 
@@ -76,21 +69,41 @@ for w in windows {
   stop() {
     if (!this.process) return null;
     const duration = (Date.now() - this.startTime) / 1000;
-    this.process.kill('SIGTERM');
-    this.process = null;
-    const result = { path: this.outputPath, duration };
-    this.outputPath = null;
-    this.startTime = null;
-    return result;
+    const outputPath = this.outputPath;
+
+    return new Promise((resolve) => {
+      const proc = this.process;
+      this.process = null;
+      this.outputPath = null;
+      this.startTime = null;
+
+      proc.on('exit', () => {
+        setTimeout(() => {
+          const fileExists = fs.existsSync(outputPath) &&
+            fs.statSync(outputPath).size > 0;
+          resolve(fileExists ? { path: outputPath, duration } : null);
+        }, 500);
+      });
+
+      // SIGINT tells screencapture to finalize the file
+      proc.kill('SIGINT');
+
+      // Safety timeout
+      setTimeout(() => {
+        try { proc.kill('SIGKILL'); } catch {}
+        const fileExists = fs.existsSync(outputPath) &&
+          fs.statSync(outputPath).size > 0;
+        resolve(fileExists ? { path: outputPath, duration } : null);
+      }, 5000);
+    });
   }
 
   getStatus() {
     return {
       recording: this.process !== null,
-      paused: this.paused,
       duration: this.startTime ? (Date.now() - this.startTime) / 1000 : 0,
       outputPath: this.outputPath,
-      backend: 'macos',
+      backend: 'ffmpeg-avfoundation',
     };
   }
 }

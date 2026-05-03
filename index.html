@@ -6,10 +6,20 @@
   <title>Test Screener</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 20px; background: #1a1a2e; color: #e0e0e0; font-size: 13px; }
-    h1 { font-size: 18px; margin-bottom: 16px; color: #fff; }
+    html, body { height: 100%; overflow: hidden; }
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #1a1a2e; color: #e0e0e0; font-size: 13px; }
 
-    .section { background: #16213e; border-radius: 8px; padding: 14px; margin-bottom: 10px; }
+    .app-layout { display: flex; height: 100vh; gap: 0; }
+
+    .panel-left { width: 320px; flex-shrink: 0; padding: 16px; display: flex; flex-direction: column; overflow: hidden; }
+    .panel-divider { width: 5px; flex-shrink: 0; background: #333; cursor: col-resize; }
+    .panel-divider:hover { background: #555; }
+    .panel-right { flex: 1; padding: 16px; overflow-y: auto; }
+
+    h1 { font-size: 16px; margin-bottom: 12px; color: #fff; }
+
+    .section { background: #16213e; border-radius: 8px; padding: 12px; margin-bottom: 8px; }
+    .section-grow { background: #16213e; border-radius: 8px; padding: 12px; flex: 1; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
     .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 8px; }
 
     .row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
@@ -27,52 +37,106 @@
 
     .info-row { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; }
     .info-label { color: #888; }
-    .info-value { color: #52b788; }
 
-    #output-path { font-size: 11px; color: #52b788; word-break: break-all; margin-top: 4px; }
+    /* Filters */
+    .filters { display: flex; gap: 4px; margin-bottom: 6px; }
+    .filter-pill { padding: 3px 8px; border-radius: 10px; font-size: 10px; cursor: pointer; background: #0f3460; color: #888; border: 1px solid #333; }
+    .filter-pill.active { background: #1b4332; color: #52b788; border-color: #52b788; }
+
+    /* Segments */
+    #segments-list { flex: 1; overflow-y: auto; min-height: 0; }
+    .segment-row { display: flex; align-items: center; padding: 4px 6px; cursor: pointer; border-radius: 3px; gap: 6px; font-size: 11px; color: #52b788; }
+    .segment-row:hover { background: #0f3460; }
+    .segment-row.selected { background: #0f3460; border-left: 2px solid #e94560; }
+    .segment-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .segment-dot.analyzed { background: #52b788; }
+    .segment-dot.pending { background: #555; }
+    .segment-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .segment-actions { display: flex; gap: 2px; flex-shrink: 0; }
+    .segment-btn { padding: 2px 5px; font-size: 10px; background: none; border: none; color: #888; cursor: pointer; border-radius: 3px; }
+    .segment-btn:hover { background: #333; color: #e0e0e0; }
+    .segment-btn.delete:hover { color: #e94560; }
+
+    /* Right panel */
+    #report-description { width: 100%; padding: 6px 8px; border-radius: 4px; border: 1px solid #333; background: #0f3460; color: #e0e0e0; font-size: 12px; font-family: inherit; resize: vertical; min-height: 48px; }
+    .btn-analyze { background: #533483; color: #fff; }
+    #analysis-result { font-size: 12px; color: #ccc; margin-top: 6px; white-space: pre-wrap; line-height: 1.4; }
+    #analysis-status { font-size: 11px; color: #888; margin-top: 4px; }
+    .placeholder { color: #555; font-size: 12px; padding: 40px 0; text-align: center; }
+    #follow-up-panel textarea { width: 100%; padding: 6px 8px; border-radius: 4px; border: 1px solid #333; background: #0f3460; color: #e0e0e0; font-size: 12px; font-family: inherit; resize: vertical; min-height: 36px; }
   </style>
 </head>
 <body>
-  <h1>Test Screener</h1>
+  <div class="app-layout">
+    <div class="panel-left">
+      <h1>Test Screener</h1>
 
-  <div class="section">
-    <div class="section-title">Target App</div>
-    <div class="row">
-      <input type="text" id="app-path" placeholder="/path/to/electron-app">
-      <button id="btn-browse" class="btn-primary">Browse</button>
-    </div>
-    <div class="row">
-      <button id="btn-launch" class="btn-launch">Launch</button>
-      <button id="btn-kill" class="btn-kill" disabled>Kill</button>
-      <span id="launch-status" style="margin-left: 8px; color: #888;">Not running</span>
-    </div>
-  </div>
+      <div class="section">
+        <div class="section-title">Target App</div>
+        <div class="row">
+          <input type="text" id="app-path" placeholder="/path/to/electron-app">
+          <button id="btn-browse" class="btn-primary">Browse</button>
+        </div>
+        <div class="row">
+          <button id="btn-launch" class="btn-launch">Launch</button>
+          <button id="btn-kill" class="btn-kill" disabled>Kill</button>
+          <span id="launch-status" style="margin-left: 8px; color: #888;">Not running</span>
+        </div>
+      </div>
 
-  <div class="section">
-    <div class="section-title">Window</div>
-    <div class="row">
-      <select id="window-select">
-        <option value="">Launch an app first</option>
-      </select>
-      <button id="btn-refresh-windows" class="btn-primary">Refresh</button>
-    </div>
-  </div>
+      <div class="section">
+        <div class="section-title">Window</div>
+        <div class="row">
+          <select id="window-select">
+            <option value="">Launch an app first</option>
+          </select>
+          <button id="btn-refresh-windows" class="btn-primary">Refresh</button>
+        </div>
+      </div>
 
-  <div class="section">
-    <div class="section-title">Record</div>
-    <div class="row">
-      <button id="btn-record" class="btn-record">Record</button>
-      <button id="btn-stop" class="btn-stop" disabled>Stop</button>
+      <div class="section-grow">
+        <div class="section-title">Recordings</div>
+        <div class="row">
+          <button id="btn-record" class="btn-record">Record</button>
+          <button id="btn-stop" class="btn-stop" disabled>Stop</button>
+          <span id="record-status" style="margin-left: 4px; color: #888; font-size: 11px;">Idle</span>
+          <span id="duration-text" style="margin-left: auto; color: #888; font-size: 11px;">0.0s</span>
+        </div>
+        <div class="filters">
+          <span class="filter-pill" data-filter="all">All</span>
+          <span class="filter-pill active" data-filter="pending">Pending</span>
+          <span class="filter-pill" data-filter="analyzed">Analyzed</span>
+        </div>
+        <div id="segments-list"></div>
+      </div>
     </div>
-    <div class="info-row">
-      <span class="info-label">Status</span>
-      <span id="record-status">Idle</span>
+
+    <div class="panel-divider" id="panel-divider"></div>
+    <div class="panel-right" id="report-panel">
+      <div class="section-title">Bug Report</div>
+      <div id="report-placeholder" class="placeholder">Record and select a segment to begin</div>
+      <div id="report-content" style="display: none;">
+        <div id="report-segment-name" style="font-size: 11px; color: #52b788; margin-bottom: 6px;"></div>
+        <textarea id="report-description" placeholder="Describe what went wrong..."></textarea>
+        <div class="row" style="margin-top: 6px;">
+          <button id="btn-analyze" class="btn-analyze">Analyze with Claude</button>
+        </div>
+        <div id="analysis-status"></div>
+        <div id="token-usage" style="font-size: 10px; color: #666; margin-top: 2px;"></div>
+        <div id="analysis-result"></div>
+        <div id="follow-up-panel" style="display: none; margin-top: 8px; border-top: 1px solid #333; padding-top: 8px;">
+          <div class="row">
+            <select id="attach-segment" style="flex: 1;">
+              <option value="">No recording attached</option>
+            </select>
+          </div>
+          <textarea id="follow-up-message" placeholder="Follow up — ask questions or describe what you tried..."></textarea>
+          <div class="row" style="margin-top: 6px;">
+            <button id="btn-follow-up" class="btn-analyze">Follow Up</button>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="info-row">
-      <span class="info-label">Duration</span>
-      <span id="duration-text">0.0s</span>
-    </div>
-    <div id="output-path"></div>
   </div>
 
   <script src="renderer.js"></script>

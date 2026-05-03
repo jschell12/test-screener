@@ -12,4 +12,15 @@ contextBridge.exposeInMainWorld('testScreener', {
   startRecording: (opts) => ipcRenderer.invoke('recorder:start', opts),
   stopRecording: () => ipcRenderer.invoke('recorder:stop'),
   getStatus: () => ipcRenderer.invoke('recorder:status'),
+  playRecording: (filePath) => ipcRenderer.invoke('recorder:play', filePath),
+  deleteRecording: (filePath) => ipcRenderer.invoke('recorder:delete', filePath),
+  scanRecordings: (directory) => ipcRenderer.invoke('recorder:scan', directory),
+
+  // Bug Reports
+  saveReport: (data) => ipcRenderer.invoke('report:save', data),
+  getReport: (recordingPath) => ipcRenderer.invoke('report:get', recordingPath),
+  analyzeReport: (recordingPath) => ipcRenderer.invoke('report:analyze', recordingPath),
+  followUpReport: (data) => ipcRenderer.invoke('report:follow-up', data),
+  checkFfmpeg: () => ipcRenderer.invoke('report:check-ffmpeg'),
+  onAnalysisProgress: (cb) => ipcRenderer.on('analysis:progress', (_e, data) => cb(data)),
 });
